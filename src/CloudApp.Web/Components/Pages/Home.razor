@@ -1,0 +1,139 @@
+﻿@page "/"
+@rendermode InteractiveServer
+@inject HttpClient Http
+
+<PageTitle>Zadania w chmurze</PageTitle>
+
+<div class="task-panel">
+    <h1>Lista zadań</h1>
+    <p class="lead">Dodaj zadanie lub usuń je przyciskiem <strong>Usuń</strong> (backend: <code>DELETE /api/tasks/{{id}}</code>).</p>
+
+    <div class="row g-2 align-items-end mb-3">
+        <div class="col-md-8">
+            <label class="form-label" for="taskName">Nazwa zadania</label>
+            <input id="taskName" class="form-control" @bind="_newName" @bind:event="oninput" placeholder="Np. Przetestować bezpiecznik" />
+        </div>
+        <div class="col-md-4">
+            <button class="btn btn-accent w-100" type="button" @onclick="AddTaskAsync" disabled="@(_busy || string.IsNullOrWhiteSpace(_newName))">
+                Dodaj
+            </button>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(_error))
+    {
+        <div class="alert alert-danger" role="alert">@_error</div>
+    }
+
+    @if (_tasks.Count == 0)
+    {
+        <p class="text-muted">Brak zadań — dodaj pierwsze.</p>
+    }
+    else
+    {
+        <ul class="list-group task-list">
+            @foreach (var task in _tasks)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>@task.Name</span>
+                    <button class="btn btn-delete btn-sm" type="button" disabled="@_busy" @onclick="() => DeleteTaskAsync(task.Id)">
+                        Usuń
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private readonly List<CloudTask> _tasks = [];
+    private string _newName = string.Empty;
+    private string? _error;
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        _error = null;
+        try
+        {
+            var list = await Http.GetFromJsonAsync<List<CloudTask>>("/api/tasks");
+            _tasks.Clear();
+            if (list is not null)
+            {
+                _tasks.AddRange(list);
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task AddTaskAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_newName))
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            var response = await Http.PostAsJsonAsync("/api/tasks", new { name = _newName.Trim() });
+            if (!response.IsSuccessStatusCode)
+            {
+                _error = await response.Content.ReadAsStringAsync();
+                return;
+            }
+
+            _newName = string.Empty;
+            await ReloadAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteTaskAsync(Guid id)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var response = await Http.DeleteAsync($"/api/tasks/{id}");
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                _error = "Zadanie nie istnieje.";
+                await ReloadAsync();
+                return;
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                _error = await response.Content.ReadAsStringAsync();
+                return;
+            }
+
+            await ReloadAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
