@@ -42,3 +42,11 @@ jobs:
         with:
           name: cloudapp-web-publish
           path: ./publish
+
+      - name: Deploy to Azure Web App
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: test-adi-e922c62e
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: ./publish

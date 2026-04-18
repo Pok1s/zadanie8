@@ -9,7 +9,7 @@ Monorepo .NET 8: biblioteka domenowa `CloudTask`, aplikacja Blazor Server (`Clou
 | `src/CloudApp.Domain` | Model `CloudTask` (namespace `CloudApp.Domain`) |
 | `src/CloudApp.Web` | Frontend (Blazor) + backend (Minimal API `/api/tasks`) |
 | `tests/CloudApp.Tests` | Test jednostkowy „strażnika” (`NewTask_ShouldNotBeCompleted`) |
-| `.github/workflows/azure-webapp-dotnet.yml` | GitHub Actions: restore, build, test, publish + artefakt (deploy dodaje Azure lub ręcznie) |
+| `.github/workflows/azure-webapp-dotnet.yml` | GitHub Actions: restore, build, test, publish, artefakt, **deploy do Azure** (tylko `push` na `main`) |
 
 ## Uruchomienie lokalne
 
@@ -30,10 +30,11 @@ Test `NewTask_ShouldNotBeCompleted` sprawdza, że nowe `CloudTask` ma `IsComplet
 
 ## Azure + GitHub (8.2–8.3)
 
-1. Utwórz **Azure App Service** (Web App) dla .NET 8.
-2. W **Deployment Center** połącz repozytorium GitHub i pozwól Azure wygenerować workflow (lub użyj pliku z tego repozytorium).
-3. Azure może utworzyć **własny** plik workflow z krokiem `azure/webapps-deploy` — możesz go scalić z tym repozytorium lub dodać ten krok ręcznie po pobraniu **Publish profile** z portalu Azure.
-4. Po **push** na `main` uruchomi się CI (build + testy); po skonfigurowaniu wdrożenia sprawdź aplikację pod URL z Azure (screen do PDF — 8.3).
+Wdrożona aplikacja (Linux, .NET 8): **`https://test-adi-e922c62e.azurewebsites.net`**
+
+- W GitHub Actions ustawiony jest sekret **`AZURE_WEBAPP_PUBLISH_PROFILE`** (publish profile z Azure).  
+- Po **push** na **`main`** workflow buduje projekt i wykonuje **`azure/webapps-deploy`** do aplikacji **`test-adi-e922c62e`** (grupa zasobów `test`, subskrypcja ADI-Production).  
+- Opcjonalnie w portalu możesz nadal skonfigurować **Deployment Center** (osobny screen do PDF) — nie jest wymagany, jeśli CI już deployuje z GitHub.
 
 ## API (backend — 8.4)
 

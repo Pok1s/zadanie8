@@ -13,3 +13,7 @@ out/
 
 ## Logs
 *.log
+
+## Local publish / zip deploy (не комітити)
+publish_deploy/
+site.zip
